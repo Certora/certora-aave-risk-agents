@@ -4,6 +4,7 @@ pragma solidity ^0.8.27;
 import {IRiskOracle} from 'chaos-agents/src/contracts/dependencies/IRiskOracle.sol';
 
 import {BaseAaveV4EquityAgent} from './BaseAaveV4EquityAgent.sol';
+import {IEquityMultiplierAdapter} from '../../dependencies/adapters/IEquityMultiplierAdapter.sol';
 import {ISpoke} from '../../dependencies/v4/ISpoke.sol';
 import {ISpokeConfigurator} from '../../dependencies/v4/ISpokeConfigurator.sol';
 
@@ -13,7 +14,8 @@ import {ISpokeConfigurator} from '../../dependencies/v4/ISpokeConfigurator.sol';
  * @notice Stops new borrowing against a tokenized equity and restores it. The update value is
  *         abi.encode(uint256(1)) to suspend and abi.encode(uint256(0)) to restore. Suspend adds a
  *         dynamic config key with collateral factor 0. Restore writes the collateral factor of the
- *         replaced key back onto the agent's own key, and is invalid while the adapter is holding.
+ *         replaced key back onto the agent's own key, and is invalid while the adapter has a hold
+ *         scheduled or in force.
  */
 contract AaveV4EquitySuspendAgent is BaseAaveV4EquityAgent {
   struct Suspension {
@@ -55,11 +57,15 @@ contract AaveV4EquitySuspendAgent is BaseAaveV4EquityAgent {
         _configuratorCanCall(market.spoke, ISpoke.addDynamicReserveConfig.selector);
     }
 
-    (bool readStatus, bool holding, ) = _holdStatus(adapter);
+    (bool readHold, uint256[] memory hold) = _staticcallWords(
+      adapter,
+      abi.encodeCall(IEquityMultiplierAdapter.scheduledHold, ()),
+      4
+    );
     return
       suspended &&
-      readStatus &&
-      !holding &&
+      readHold &&
+      hold[0] == 0 &&
       _canCallConfigurator(ISpokeConfigurator.updateCollateralFactor.selector) &&
       _configuratorCanCall(market.spoke, ISpoke.updateDynamicReserveConfig.selector);
   }
