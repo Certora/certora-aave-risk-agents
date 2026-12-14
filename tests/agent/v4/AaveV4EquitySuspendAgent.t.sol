@@ -65,9 +65,12 @@ contract AaveV4EquitySuspendAgent_Test is AaveV4EquityAgentTestBase('EquitySuspe
     assertFalse(_valid(RESTORE));
   }
 
-  function test_restore_blockedWhileHolding() public {
+  function test_restore_blockedWhileHoldScheduledOrHolding() public {
     _run(SUSPEND);
-    _adapter.setHold(block.timestamp, block.timestamp + 8 hours, 2e18);
+    _adapter.setHold(block.timestamp + 1 days, block.timestamp + 1 days + 8 hours, 2e18);
+    assertFalse(_valid(RESTORE));
+
+    vm.warp(block.timestamp + 1 days);
     assertFalse(_valid(RESTORE));
 
     vm.warp(block.timestamp + 30 days);
