@@ -139,21 +139,21 @@ contract AaveV4EquityAdapterAgent is BaseAaveV4EquityAgent {
       adapter,
       IEquityMultiplierAdapter.MIN_HOLD_NOTICE.selector
     );
-    (bool okDuration, uint256 maxDuration) = _read(
+    (bool okDelay, uint256 maxDelay) = _read(
       adapter,
-      IEquityMultiplierAdapter.MAX_HOLD_DURATION.selector
+      IEquityMultiplierAdapter.MAX_RELEASE_DELAY.selector
     );
     return
       ok &&
       okNotice &&
-      okDuration &&
+      okDelay &&
       hold[0] == 0 &&
       _noGate(adapter) &&
       k != 0 &&
       releaseAfter <= type(uint64).max &&
       at >= block.timestamp + notice &&
       releaseAfter >= at &&
-      releaseAfter - at <= maxDuration &&
+      releaseAfter - at <= maxDelay &&
       _canCallImmediately(address(this), adapter, IEquityMultiplierAdapter.scheduleHold.selector);
   }
 
