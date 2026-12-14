@@ -20,7 +20,7 @@ contract EquityAdapterMock {
   uint256 public constant MAX_STEP = 0.005e18;
   uint256 public constant MIN_GATE_GAP = 20 days;
   uint256 public constant MAX_GATE_DURATION = 7 days;
-  uint256 public constant MAX_HOLD_DURATION = 4 days;
+  uint256 public constant MAX_RELEASE_DELAY = 4 days;
   uint256 public constant MIN_HOLD_NOTICE = 24 hours;
 
   address public immutable authority;
@@ -80,7 +80,7 @@ contract EquityAdapterMock {
     require(
       k != 0 &&
         releaseAfter >= at &&
-        releaseAfter <= at + MAX_HOLD_DURATION &&
+        releaseAfter <= at + MAX_RELEASE_DELAY &&
         at >= block.timestamp + MIN_HOLD_NOTICE,
       'InvalidHold'
     );

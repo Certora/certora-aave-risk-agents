@@ -9,7 +9,7 @@ interface IEquityMultiplierAdapter {
 
   function MAX_GATE_DURATION() external view returns (uint256);
 
-  function MAX_HOLD_DURATION() external view returns (uint256);
+  function MAX_RELEASE_DELAY() external view returns (uint256);
 
   function MIN_HOLD_NOTICE() external view returns (uint256);
 

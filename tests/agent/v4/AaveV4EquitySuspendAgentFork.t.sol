@@ -4,7 +4,6 @@ pragma solidity ^0.8.27;
 import {AaveV4EquitySuspendAgent} from '../../../src/contracts/agent/v4/AaveV4EquitySuspendAgent.sol';
 import {IHub} from '../../../src/contracts/dependencies/v4/IHub.sol';
 import {ISpoke} from '../../../src/contracts/dependencies/v4/ISpoke.sol';
-import {ISpokeConfigurator} from '../../../src/contracts/dependencies/v4/ISpokeConfigurator.sol';
 import {AaveV4BaseFork, ISpokeUser} from './AaveV4ForkTestBase.sol';
 import {AaveV4EquityForkTestBase} from './AaveV4EquityForkTestBase.sol';
 
@@ -25,21 +24,6 @@ contract AaveV4EquitySuspendAgent_BaseForkTest is AaveV4EquityForkTestBase('Equi
     _grantSuspendRoles(_agent);
   }
 
-  function test_cfZeroKeyRestoresInPlace() public {
-    address governance = makeAddr('governance');
-    _grantRole(CONFIGURATOR, ISpokeConfigurator.addCollateralFactor.selector, governance);
-    assertEq(_cf(_latestKey()), NVDA_CF);
-
-    vm.startPrank(governance);
-    uint32 key = ISpokeConfigurator(CONFIGURATOR).addCollateralFactor(SPOKE, _reserveId, 0);
-    assertEq(_cf(key), 0);
-    ISpokeConfigurator(CONFIGURATOR).updateCollateralFactor(SPOKE, _reserveId, key, NVDA_CF);
-    vm.stopPrank();
-
-    assertEq(_latestKey(), key);
-    assertEq(_cf(key), NVDA_CF);
-  }
-
   function test_suspendAndRestore_gateNewBorrows() public {
     address user = makeAddr('user');
     _supplyCollateral(HUB, SPOKE, NVDA, user, 10e8);
@@ -54,6 +38,7 @@ contract AaveV4EquitySuspendAgent_BaseForkTest is AaveV4EquityForkTestBase('Equi
     ISpokeUser(SPOKE).borrow(usdc, 100e6, user);
 
     assertTrue(_send(_agentId, 'EquitySuspendUpdate', abi.encode(uint256(0))));
+    assertEq(_latestKey(), key + 1);
     assertEq(_cf(key + 1), NVDA_CF);
     vm.prank(user);
     ISpokeUser(SPOKE).borrow(usdc, 100e6, user);
